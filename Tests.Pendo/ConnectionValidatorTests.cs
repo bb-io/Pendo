@@ -1,8 +1,8 @@
-using Apps.Appname.Connections;
+using Apps.Pendo.Connections;
 using Blackbird.Applications.Sdk.Common.Authentication;
-using Tests.Appname.Base;
+using Tests.Pendo.Base;
 
-namespace Tests.Appname;
+namespace Tests.Pendo;
 
 [TestClass]
 public class ConnectionValidatorTests : TestBase

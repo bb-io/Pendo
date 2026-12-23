@@ -1,4 +1,4 @@
-﻿using Apps.Appname.Constants;
+﻿using Apps.Pendo.Constants;
 using Blackbird.Applications.Sdk.Common.Authentication;
 using Blackbird.Applications.Sdk.Common.Connections;
 

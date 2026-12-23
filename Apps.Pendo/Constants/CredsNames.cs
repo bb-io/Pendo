@@ -1,4 +1,4 @@
-namespace Apps.Appname.Constants;
+namespace Apps.Pendo.Constants;
 
 public static class CredsNames
 {

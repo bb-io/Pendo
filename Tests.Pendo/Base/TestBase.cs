@@ -4,7 +4,7 @@ using Blackbird.Applications.Sdk.Common.Invocation;
 using Microsoft.Extensions.Configuration;
 using Newtonsoft.Json;
 
-namespace Tests.Appname.Base;
+namespace Tests.Pendo.Base;
 
 public class TestBase
 {

@@ -1,6 +1,6 @@
 ﻿using Apps.Appname.Handlers;
 using Blackbird.Applications.Sdk.Common.Dynamic;
-using Tests.Appname.Base;
+using Tests.Pendo.Base;
 
 namespace Tests.Appname;
 

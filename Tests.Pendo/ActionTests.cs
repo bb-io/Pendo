@@ -1,5 +1,5 @@
 ﻿using Apps.Appname.Actions;
-using Tests.Appname.Base;
+using Tests.Pendo.Base;
 
 namespace Tests.Appname;
 

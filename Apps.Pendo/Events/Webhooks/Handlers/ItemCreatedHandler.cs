@@ -1,4 +1,4 @@
-using Apps.Appname.Api;
+using Apps.Pendo.Api;
 using Blackbird.Applications.Sdk.Common;
 using Blackbird.Applications.Sdk.Common.Authentication;
 using Blackbird.Applications.Sdk.Common.Invocation;
@@ -6,7 +6,7 @@ using Blackbird.Applications.Sdk.Common.Webhooks;
 using Newtonsoft.Json;
 using RestSharp;
 
-namespace Apps.Appname.Events.Webhooks.Handlers;
+namespace Apps.Pendo.Events.Webhooks.Handlers;
 
 // Implement IWebhookEventHandler so Blackbird registers the webhook in the third-party system
 // when a bird is published and removes it when the bird is deleted.
