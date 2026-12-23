@@ -16,7 +16,7 @@ public class ConnectionValidator(InvocationContext invocationContext) : BaseInvo
         try
         {
             var client = new PendoClient(creds);
-            var request = new RestRequest("v1/guide");
+            var request = new RestRequest("v1/token/verify");
 
             var response = await client.ExecuteAsync(request, cancellationToken);
             bool isValid = response.StatusCode != System.Net.HttpStatusCode.Forbidden;
