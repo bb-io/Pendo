@@ -8,14 +8,14 @@ using RestSharp;
 
 namespace Apps.Pendo.Api;
 
-public class Client : BlackBirdRestClient
+public class PendoClient : BlackBirdRestClient
 {
-    public Client(IEnumerable<AuthenticationCredentialsProvider> creds) : base(new()
+    public PendoClient(IEnumerable<AuthenticationCredentialsProvider> creds) : base(new()
     {
-        BaseUrl = new Uri(""),
+        BaseUrl = new Uri($"{creds.Get(CredsNames.BaseUrl).Value}/api"),
     })
     {
-        this.AddDefaultHeader("Authorization", creds.Get(CredsNames.Token).Value);
+        this.AddDefaultHeader("x-pendo-integration-key", creds.Get(CredsNames.IntegrationKey).Value);
     }
 
     protected override Exception ConfigureErrorException(RestResponse response)

@@ -2,7 +2,7 @@
 using Blackbird.Applications.Sdk.Common.Authentication;
 using Blackbird.Applications.Sdk.Common.Connections;
 
-namespace Apps.Appname.Connections;
+namespace Apps.Pendo.Connections;
 
 public class ConnectionDefinition : IConnectionDefinition
 {
@@ -10,11 +10,23 @@ public class ConnectionDefinition : IConnectionDefinition
     {
         new()
         {
-            Name = "Developer API key",
+            Name = "Integration key",
             AuthenticationType = ConnectionAuthenticationType.Undefined,
             ConnectionProperties = new List<ConnectionProperty>
             {
-                new(CredsNames.Token) { DisplayName = "API Token", Sensitive = true}
+                new(CredsNames.IntegrationKey) { DisplayName = "Integration key", Sensitive = true },
+                new(CredsNames.BaseUrl)
+                {
+                    DisplayName = "Base URL", 
+                    DataItems = 
+                    [
+                        new ConnectionPropertyValue("https://app.pendo.io", "app.pendo.io"),
+                        new ConnectionPropertyValue("https://app.eu.pendo.io", "app.eu.pendo.io"),
+                        new ConnectionPropertyValue("https://us1.app.pendo.io", "us1.app.pendo.io"),
+                        new ConnectionPropertyValue("https://app.jpn.pendo.io", "app.jpn.pendo.io"),
+                        new ConnectionPropertyValue("https://app.au.pendo.io", "app.au.pendo.io"),
+                    ]
+                }
             }
         }
     };

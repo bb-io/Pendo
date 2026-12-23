@@ -10,23 +10,21 @@ namespace Apps.Pendo.Connections;
 public class ConnectionValidator(InvocationContext invocationContext) : BaseInvocable(invocationContext), IConnectionValidator
 {
     public async ValueTask<ConnectionValidationResponse> ValidateConnection(
-        IEnumerable<AuthenticationCredentialsProvider> authenticationCredentialsProviders,
+        IEnumerable<AuthenticationCredentialsProvider> creds,
         CancellationToken cancellationToken)
     {
         try
         {
-            var client = new Client(authenticationCredentialsProviders);
-            var request = new RestRequest();
+            var client = new PendoClient(creds);
+            var request = new RestRequest("v1/guide");
 
             var response = await client.ExecuteAsync(request, cancellationToken);
-
-            // Typically you'll want to use the least complex way to validate if a connection is valid.
-            var isValid = response.StatusCode != System.Net.HttpStatusCode.Unauthorized;
+            bool isValid = response.StatusCode != System.Net.HttpStatusCode.Forbidden;
 
             return new ConnectionValidationResponse
             {
                 IsValid = isValid,
-                Message = isValid ? "Success" : (response.Content ?? response.ErrorMessage ?? response.StatusCode.ToString()),
+                Message = isValid ? "Success" : response.Content ?? response.ErrorMessage ?? response.StatusCode.ToString(),
             };
 
         } 

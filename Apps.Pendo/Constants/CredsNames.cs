@@ -2,5 +2,6 @@ namespace Apps.Pendo.Constants;
 
 public static class CredsNames
 {
-    public const string Token = "token";
+    public const string BaseUrl = "BaseUrl";
+    public const string IntegrationKey = "IntegrationKey";
 }

@@ -8,7 +8,7 @@ namespace Apps.Pendo;
 public class Invocable : BaseInvocable
 {
     protected AuthenticationCredentialsProvider[] Creds => InvocationContext.AuthenticationCredentialsProviders.ToArray();
-    protected Client Client { get; }
+    protected PendoClient Client { get; }
     
     public Invocable(InvocationContext invocationContext) : base(invocationContext)
     {
