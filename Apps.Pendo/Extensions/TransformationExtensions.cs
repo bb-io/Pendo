@@ -23,4 +23,11 @@ public static class TransformationExtensions
         reference.SystemName = "Pendo";
         reference.SystemRef = "https://www.pendo.io";
     }
+    
+    // Multiple guides in one XLIFF are loaded as nested transformations
+    public static IEnumerable<Transformation> SplitByGuide(this Transformation transformation)
+    {
+        var guides = transformation.Children.OfType<Transformation>().ToList();
+        return guides.Count > 0 ? guides : [transformation];
+    }
 }
