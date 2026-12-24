@@ -11,7 +11,7 @@ using Newtonsoft.Json;
 namespace Apps.Appname.Events.Webhooks;
 
 [WebhookList("Items")]
-public class ItemWebhookList(InvocationContext invocationContext) : Invocable(invocationContext)
+public class ItemWebhookList(InvocationContext invocationContext) : PendoInvocable(invocationContext)
 {
     // The handler type (second argument) owns subscription/unsubscription; this method handles the incoming request.
     [BlueprintEventDefinition(BlueprintEvent.ContentCreatedOrUpdated)]

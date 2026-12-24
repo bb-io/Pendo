@@ -8,7 +8,7 @@ using Blackbird.Applications.Sdk.Common.Polling;
 namespace Apps.Appname.Events.Polling;
 
 [PollingEventList("Items")]
-public class ItemPollingList(InvocationContext invocationContext) : Invocable(invocationContext)
+public class ItemPollingList(InvocationContext invocationContext) : PendoInvocable(invocationContext)
 {
     [BlueprintEventDefinition(BlueprintEvent.ContentCreatedOrUpdatedMultiple)]
     [PollingEvent("On items created or updated",

@@ -5,12 +5,12 @@ using Blackbird.Applications.Sdk.Common.Invocation;
 
 namespace Apps.Pendo;
 
-public class Invocable : BaseInvocable
+public class PendoInvocable : BaseInvocable
 {
     protected AuthenticationCredentialsProvider[] Creds => InvocationContext.AuthenticationCredentialsProviders.ToArray();
     protected PendoClient Client { get; }
     
-    public Invocable(InvocationContext invocationContext) : base(invocationContext)
+    public PendoInvocable(InvocationContext invocationContext) : base(invocationContext)
     {
         Client = new(Creds);
     }
