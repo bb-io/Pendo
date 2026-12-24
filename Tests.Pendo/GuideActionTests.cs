@@ -36,4 +36,18 @@ public class GuideActionTests : TestBase
         PrintJsonResult(response);
         Assert.IsNotNull(response);
     }
+    
+    [TestMethod]
+    public async Task DownloadGuide_IsSuccess()
+    {
+        // Arrange
+        var guideIdentifier = new GuideIdentifier { GuideId = "gLpujYR4mn_56vWCL_r7CuptQXs" };
+
+        // Act
+        var response = await Actions.DownloadGuide(guideIdentifier);
+
+        // Assert
+        Console.WriteLine(response.Content.Name);
+        Assert.IsNotNull(response.Content);
+    }
 }

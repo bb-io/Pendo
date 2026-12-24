@@ -1,12 +1,16 @@
+using System.Text;
 using Apps.Pendo.Models.Entities.Guides;
 using Apps.Pendo.Models.Identifiers;
 using Apps.Pendo.Models.Requests.Guides;
+using Apps.Pendo.Models.Responses;
 using Apps.Pendo.Models.Responses.Guides;
 using Blackbird.Applications.Sdk.Common;
 using Blackbird.Applications.Sdk.Common.Actions;
 using Blackbird.Applications.Sdk.Common.Exceptions;
 using Blackbird.Applications.Sdk.Common.Invocation;
 using Blackbird.Applications.SDK.Extensions.FileManagement.Interfaces;
+using Blackbird.Filters.Constants;
+using Blackbird.Filters.Transformations;
 using RestSharp;
 
 namespace Apps.Pendo.Actions;
@@ -49,5 +53,36 @@ public class GuideActions(InvocationContext invocationContext, IFileManagementCl
         
         var guide = guides.FirstOrDefault() ?? throw new PluginMisconfigurationException($"Guide ID {guideId} not found");
         return new(guide);
+    }
+    
+    // https://engageapi.pendo.io/#128d1ca9-690b-47de-8db2-7722f37706ec
+    [Action("Download guide", Description = "Download guide content as XLIFF")]
+    public async Task<FileResponse> DownloadGuide([ActionParameter] GuideIdentifier guideIdentifier)
+    {
+        string guideId = guideIdentifier.GuideId;
+        
+        var request = new RestRequest("v1/guide/localization/export").AddQueryParameter("guideids", guideId);
+        var response = await Client.ExecuteWithErrorHandling(request);
+
+        string rawXliff = !string.IsNullOrWhiteSpace(response.Content) 
+            ? response.Content 
+            : throw new PluginApplicationException($"Guide {guideId} content is empty");
+        
+        var xliffStream = new MemoryStream(Encoding.UTF8.GetBytes(rawXliff));
+        string fileName = $"{guideId}.xliff";
+        
+        var transformationLoadResult = Transformation.Load(xliffStream, fileName);
+        if (!transformationLoadResult.Success)
+            throw new PluginApplicationException($"Error loading content. {transformationLoadResult.Error}".TrimEnd());
+
+        var guide = await GetGuide(guideIdentifier);
+        var transformation = transformationLoadResult.Value;
+        transformation.SourceSystemReference.ContentId = guideId;
+        transformation.SourceSystemReference.ContentName = guide.Name;
+        transformation.SourceSystemReference.SystemName = "Pendo";
+        transformation.SourceSystemReference.SystemRef = "https://www.pendo.io";
+
+        var file = await fileManagementClient.UploadAsync(transformation.ToStream(), MediaTypes.Xliff2, fileName);
+        return new(file);
     }
 }
