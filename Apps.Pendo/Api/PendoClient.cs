@@ -3,7 +3,6 @@ using Blackbird.Applications.Sdk.Common.Authentication;
 using Blackbird.Applications.Sdk.Common.Exceptions;
 using Blackbird.Applications.Sdk.Utils.Extensions.Sdk;
 using Blackbird.Applications.Sdk.Utils.RestSharp;
-using Newtonsoft.Json;
 using RestSharp;
 
 namespace Apps.Pendo.Api;
@@ -20,9 +19,10 @@ public class PendoClient : BlackBirdRestClient
 
     protected override Exception ConfigureErrorException(RestResponse response)
     {
-        var error = JsonConvert.DeserializeObject(response.Content);
-        var errorMessage = "";
+        string message = string.IsNullOrWhiteSpace(response.Content)
+            ? response.ErrorMessage ?? "No content returned by Pendo"
+            : response.Content.Trim().Trim('"');
 
-        throw new PluginApplicationException(errorMessage);
+        return new PluginApplicationException($"Status code {(int)response.StatusCode}. {message}");
     }
 }
