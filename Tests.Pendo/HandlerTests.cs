@@ -20,4 +20,17 @@ public class HandlerTests : TestBase
         PrintDataHandlerResult(result);
         Assert.IsTrue(result.Count() > 0);
     }
+    
+    [TestMethod]
+    public async Task TargetLanguageHandler_ReturnsLanguages()
+    {
+        // Arrange
+        var handler = new TargetLanguageHandler(InvocationContext);
+
+        // Act
+        var result = await handler.GetDataAsync(new DataSourceContext { }, CancellationToken.None);
+
+        // Assert
+        PrintDataHandlerResult(result);
+    }
 }

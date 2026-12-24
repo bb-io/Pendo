@@ -67,4 +67,7 @@ public class GuideEntity
 
     [JsonProperty("isModule")]
     public bool IsModule { get; set; }
+    
+    [JsonProperty("translationStates")]
+    public Dictionary<string, object>? TranslationStates { get; set; }
 }
