@@ -1,4 +1,6 @@
+using System.Net;
 using System.Text;
+using Apps.Pendo.Extensions;
 using Apps.Pendo.Models.Entities.Guides;
 using Apps.Pendo.Models.Identifiers;
 using Apps.Pendo.Models.Requests.Guides;
@@ -9,8 +11,8 @@ using Blackbird.Applications.Sdk.Common.Actions;
 using Blackbird.Applications.Sdk.Common.Exceptions;
 using Blackbird.Applications.Sdk.Common.Invocation;
 using Blackbird.Applications.SDK.Extensions.FileManagement.Interfaces;
+using Blackbird.Filters.Bilingual.Xliff1;
 using Blackbird.Filters.Constants;
-using Blackbird.Filters.Transformations;
 using RestSharp;
 
 namespace Apps.Pendo.Actions;
@@ -68,21 +70,42 @@ public class GuideActions(InvocationContext invocationContext, IFileManagementCl
             ? response.Content 
             : throw new PluginApplicationException($"Guide {guideId} content is empty");
         
-        var xliffStream = new MemoryStream(Encoding.UTF8.GetBytes(rawXliff));
+        var stream = new MemoryStream(Encoding.UTF8.GetBytes(rawXliff));
         string fileName = $"{guideId}.xliff";
-        
-        var transformationLoadResult = Transformation.Load(xliffStream, fileName);
-        if (!transformationLoadResult.Success)
-            throw new PluginApplicationException($"Error loading content. {transformationLoadResult.Error}".TrimEnd());
 
+        var transformation = stream.LoadTransformation(fileName);
         var guide = await GetGuide(guideIdentifier);
-        var transformation = transformationLoadResult.Value;
-        transformation.SourceSystemReference.ContentId = guideId;
-        transformation.SourceSystemReference.ContentName = guide.Name;
-        transformation.SourceSystemReference.SystemName = "Pendo";
-        transformation.SourceSystemReference.SystemRef = "https://www.pendo.io";
+        transformation.SourceSystemReference.FromGuide(guide);
 
         var file = await fileManagementClient.UploadAsync(transformation.ToStream(), MediaTypes.Xliff2, fileName);
+        return new(file);
+    }
+    
+    // https://engageapi.pendo.io/#787ee318-fc07-41a9-91e8-d3606addcda6
+    [Action("Upload guide", Description = "Upload content of a specific guide")]
+    public async Task<FileResponse> UploadGuide(
+        [ActionParameter] GuideIdentifier guideIdentifier,
+        [ActionParameter] UploadGuideRequest input)
+    {
+        string guideId = guideIdentifier.GuideId;
+        var guide = await GetGuide(guideIdentifier);
+
+        await using var stream = await fileManagementClient.DownloadAsync(input.Content);
+        
+        var transformation = stream.LoadTransformation(input.Content.Name);
+        transformation.TargetLanguage = input.TargetLanguage;
+        transformation.ExternalReference = guideId;
+
+        string xliff = Xliff1Serializer.Serialize(transformation);
+        var request = new RestRequest("v1/guide/localization/import", Method.Post).AddStringBody(xliff, ContentType.Xml);
+        var response = await Client.ExecuteWithErrorHandling(request);
+
+        if (response.StatusCode == HttpStatusCode.MultiStatus)
+            throw new PluginApplicationException($"Pendo couldn't import guide {guideId}. {response.Content}");
+        
+        transformation.TargetSystemReference.FromGuide(guide);
+        
+        var file = await fileManagementClient.UploadAsync(transformation.ToStream(), MediaTypes.Xliff2, input.Content.Name);
         return new(file);
     }
 }
