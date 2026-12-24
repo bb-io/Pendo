@@ -1,8 +1,10 @@
 using Apps.Pendo.Models.Entities.Guides;
+using Apps.Pendo.Models.Identifiers;
 using Apps.Pendo.Models.Requests.Guides;
 using Apps.Pendo.Models.Responses.Guides;
 using Blackbird.Applications.Sdk.Common;
 using Blackbird.Applications.Sdk.Common.Actions;
+using Blackbird.Applications.Sdk.Common.Exceptions;
 using Blackbird.Applications.Sdk.Common.Invocation;
 using Blackbird.Applications.SDK.Extensions.FileManagement.Interfaces;
 using RestSharp;
@@ -34,5 +36,18 @@ public class GuideActions(InvocationContext invocationContext, IFileManagementCl
 
         var response = guides.Select(x => new GuideResponse(x)).ToArray();
         return new(response);
+    }
+
+    // https://engageapi.pendo.io/#9071aa53-62ff-4d2e-8dd7-0ef06ab26209
+    [Action("Get guide", Description = "Get details for a specific guide")]
+    public async Task<GuideResponse> GetGuide([ActionParameter] GuideIdentifier guideIdentifier)
+    {
+        string guideId = guideIdentifier.GuideId;
+        
+        var request = new RestRequest("v1/guide").AddQueryParameter("id", guideId);
+        var guides = await Client.ExecuteWithErrorHandling<IEnumerable<GuideEntity>>(request);
+        
+        var guide = guides.FirstOrDefault() ?? throw new PluginMisconfigurationException($"Guide ID {guideId} not found");
+        return new(guide);
     }
 }

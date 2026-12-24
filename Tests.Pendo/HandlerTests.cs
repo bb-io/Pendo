@@ -1,17 +1,17 @@
-﻿using Apps.Appname.Handlers;
+﻿using Apps.Pendo.Handlers;
 using Blackbird.Applications.Sdk.Common.Dynamic;
 using Tests.Pendo.Base;
 
-namespace Tests.Appname;
+namespace Tests.Pendo;
 
 [TestClass]
 public class HandlerTests : TestBase
 {
     [TestMethod]
-    public async Task Dynamic_handler_works()
+    public async Task GuideHandler_ReturnsGuides()
     {
         // Arrange
-        var handler = new DynamicHandler(InvocationContext);
+        var handler = new GuideHandler(InvocationContext);
 
         // Act
         var result = await handler.GetDataAsync(new DataSourceContext { }, CancellationToken.None);

@@ -1,4 +1,5 @@
 ﻿using Apps.Pendo.Actions;
+using Apps.Pendo.Models.Identifiers;
 using Apps.Pendo.Models.Requests.Guides;
 using Tests.Pendo.Base;
 
@@ -20,5 +21,19 @@ public class GuideActionTests : TestBase
 
         // Assert
         PrintJsonResult(response.Guides);
+    }
+    
+    [TestMethod]
+    public async Task GetGuide_ReturnsGuide()
+    {
+        // Arrange
+        var guideIdentifier = new GuideIdentifier { GuideId = "gLpujYR4mn_56vWCL_r7CuptQXs" };
+
+        // Act
+        var response = await Actions.GetGuide(guideIdentifier);
+
+        // Assert
+        PrintJsonResult(response);
+        Assert.IsNotNull(response);
     }
 }
