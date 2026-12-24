@@ -1,8 +1,10 @@
 using Apps.Pendo.Constants;
+using Apps.Pendo.Models.Utility.Errors;
 using Blackbird.Applications.Sdk.Common.Authentication;
 using Blackbird.Applications.Sdk.Common.Exceptions;
 using Blackbird.Applications.Sdk.Utils.Extensions.Sdk;
 using Blackbird.Applications.Sdk.Utils.RestSharp;
+using Newtonsoft.Json;
 using RestSharp;
 
 namespace Apps.Pendo.Api;
@@ -19,10 +21,22 @@ public class PendoClient : BlackBirdRestClient
 
     protected override Exception ConfigureErrorException(RestResponse response)
     {
-        string message = string.IsNullOrWhiteSpace(response.Content)
-            ? response.ErrorMessage ?? "No content returned by Pendo"
-            : response.Content.Trim().Trim('"');
+        string statusCodePart = $"Status code {(int)response.StatusCode}.";
+        
+        if (string.IsNullOrWhiteSpace(response.Content))
+            return new PluginApplicationException($"{statusCodePart} {response.ErrorMessage ?? "No content returned by Pendo"}");
 
-        return new PluginApplicationException($"Status code {(int)response.StatusCode}. {message}");
+        try
+        {
+            var deserialized = JsonConvert.DeserializeObject<ErrorResponse>(response.Content);
+            string error = deserialized?.Error ?? $"{statusCodePart} Couldn't deserialize error. Raw: {response.Content}";
+            return new PluginApplicationException(error);
+        }
+        catch (JsonException)
+        {
+            // Handled below
+        }
+
+        return new PluginApplicationException($"Status code {(int)response.StatusCode}. {response.Content}".TrimEnd());
     }
 }
