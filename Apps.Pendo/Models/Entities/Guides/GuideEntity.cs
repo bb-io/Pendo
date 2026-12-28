@@ -36,7 +36,7 @@ public class GuideEntity
     public DateTime CreatedAt { get; set; }
 
     [JsonProperty("lastUpdatedAt"), JsonConverter(typeof(UnixMillisecondsConverter))]
-    public DateTime? LastUpdatedAt { get; set; }
+    public DateTime LastUpdatedAt { get; set; }
 
     [JsonProperty("publishedAt"), JsonConverter(typeof(UnixMillisecondsConverter))]
     public DateTime? PublishedAt { get; set; }
@@ -48,7 +48,7 @@ public class GuideEntity
     public GuideUserEntity CreatedByUser { get; set; } = null!;
 
     [JsonProperty("lastUpdatedByUser")]
-    public GuideUserEntity? LastUpdatedByUser { get; set; }
+    public GuideUserEntity LastUpdatedByUser { get; set; } = null!;
     
     [JsonProperty("launchMethod")]
     public string LaunchMethod { get; set; } = string.Empty;
@@ -70,4 +70,10 @@ public class GuideEntity
     
     [JsonProperty("translationStates")]
     public Dictionary<string, object>? TranslationStates { get; set; }
+    
+    [JsonProperty("steps")]
+    public List<GuideStepEntity>? Steps { get; set; }
+
+    // LastUpdatedAt also changes on publish, step dates only change on content edits
+    public DateTime? ContentUpdatedAt => Steps?.Max(x => (DateTime?)x.LastUpdatedAt);
 }
