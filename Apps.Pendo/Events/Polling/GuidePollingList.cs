@@ -35,6 +35,30 @@ public class GuidePollingList(InvocationContext invocationContext) : PendoInvoca
         };
     }
     
+    [MultipleEvents, PollingEvent("On guide published", Description = "Triggered when a guide is published.")]
+    public async Task<PollingEventResponse<DateMemory, List<GuideResponse>>> OnGuidePublished(
+        PollingEventRequest<DateMemory> request,
+        [PollingEventParameter] OnGuideCreatedOrUpdatedRequest input)
+    {
+        var pollingStart = DateTime.UtcNow;
+        
+        if (request.Memory?.LastPollingTime is null)
+            return Baseline<List<GuideResponse>>(pollingStart);
+        
+        var guides = await Client.FetchGuides(input.AppId);
+        var filtered = guides
+            .Where(x => x.PublishedAt > request.Memory.LastPollingTime && x.PublishedAt <= pollingStart)
+            .Select(x => new GuideResponse(x))
+            .ToList();
+        
+        return new PollingEventResponse<DateMemory, List<GuideResponse>>
+        {
+            FlyBird = filtered.Count > 0,
+            Memory = new DateMemory { LastPollingTime = pollingStart },
+            Result = filtered
+        };
+    }
+    
     private static PollingEventResponse<DateMemory, TResult> Baseline<TResult>(DateTime pollingStart) where TResult : class
     {
         return new PollingEventResponse<DateMemory, TResult>
