@@ -36,7 +36,7 @@ public class GuideActions(InvocationContext invocationContext, IFileManagementCl
         if (!string.IsNullOrWhiteSpace(input.NameContains))
             guides = guides.Where(x => x.Name.Contains(input.NameContains, StringComparison.OrdinalIgnoreCase));
 
-        var response = guides.Select(x => new GuideResponse(x)).ToArray();
+        var response = guides.Select(x => new GuideResponse(x)).ToList();
         return new(response);
     }
 
@@ -67,7 +67,7 @@ public class GuideActions(InvocationContext invocationContext, IFileManagementCl
             files.AddRange(fileReferences);
         }
 
-        return new(files.ToArray());
+        return new(files);
     }
     
     [Action("Upload guide", Description = "Upload content of a specific guide")]
@@ -97,7 +97,9 @@ public class GuideActions(InvocationContext invocationContext, IFileManagementCl
             }
         }
 
-        return new(files.ToArray());
+        return files.Count == 0 
+            ? throw new PluginMisconfigurationException("No files were imported. Please check the Logs tab for errors") 
+            : new(files);
     }
     
     // https://engageapi.pendo.io/#9071aa53-62ff-4d2e-8dd7-0ef06ab26209
