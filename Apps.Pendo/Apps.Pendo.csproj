@@ -5,7 +5,7 @@
         <ImplicitUsings>enable</ImplicitUsings>
         <Nullable>enable</Nullable>
         <Product>Pendo [Beta]</Product>
-        <Description>Description</Description>
+        <Description>A software experience management platform designed to help teams understand how users and agents use software</Description>
         <Version>1.0.0</Version>
         <AssemblyName>Apps.Pendo</AssemblyName>
     </PropertyGroup>
