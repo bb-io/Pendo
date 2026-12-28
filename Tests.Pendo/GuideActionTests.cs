@@ -1,5 +1,6 @@
 ﻿using Apps.Pendo.Actions;
 using Apps.Pendo.Models.Identifiers;
+using Apps.Pendo.Models.Identifiers.Optional;
 using Apps.Pendo.Models.Requests.Guides;
 using Tests.Pendo.Base;
 
@@ -15,9 +16,10 @@ public class GuideActionTests : TestBase
     {
         // Arrange
         var input = new SearchGuidesRequest { };
+        var appId = new AppOptionalIdentifier { };
 
         // Act
-        var response = await Actions.SearchGuides(input);
+        var response = await Actions.SearchGuides(input, appId);
 
         // Assert
         PrintJsonResult(response.Guides);

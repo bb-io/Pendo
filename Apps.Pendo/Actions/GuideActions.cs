@@ -3,6 +3,7 @@ using System.Text;
 using Apps.Pendo.Extensions;
 using Apps.Pendo.Models.Entities.Guides;
 using Apps.Pendo.Models.Identifiers;
+using Apps.Pendo.Models.Identifiers.Optional;
 using Apps.Pendo.Models.Requests.Guides;
 using Apps.Pendo.Models.Responses;
 using Apps.Pendo.Models.Responses.Guides;
@@ -23,9 +24,11 @@ public class GuideActions(InvocationContext invocationContext, IFileManagementCl
     : PendoInvocable(invocationContext)
 {
     [Action("Search guides", Description = "Search guides in a subscription")]
-    public async Task<SearchGuidesResponse> SearchGuides([ActionParameter] SearchGuidesRequest input)
+    public async Task<SearchGuidesResponse> SearchGuides(
+        [ActionParameter] SearchGuidesRequest input,
+        [ActionParameter] AppOptionalIdentifier appIdentifier)
     {
-        var guides = await Client.FetchGuides(input.AppId);
+        var guides = await Client.FetchGuides(appIdentifier.AppId);
 
         if (!string.IsNullOrWhiteSpace(input.State))
             guides = guides.Where(x => x.State == input.State);

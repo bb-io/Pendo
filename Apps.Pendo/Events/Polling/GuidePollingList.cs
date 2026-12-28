@@ -1,6 +1,6 @@
 ﻿using Apps.Pendo.Extensions;
+using Apps.Pendo.Models.Identifiers.Optional;
 using Apps.Pendo.Models.Polling;
-using Apps.Pendo.Models.Polling.Requests.Guides;
 using Apps.Pendo.Models.Responses.Guides;
 using Blackbird.Applications.Sdk.Common;
 using Blackbird.Applications.Sdk.Common.Invocation;
@@ -14,14 +14,14 @@ public class GuidePollingList(InvocationContext invocationContext) : PendoInvoca
     [MultipleEvents, PollingEvent("On guide created or updated", Description = "Triggered when a guide is created or its content is updated.")]
     public async Task<PollingEventResponse<DateMemory, List<GuideResponse>>> OnGuideCreatedOrUpdated(
         PollingEventRequest<DateMemory> request,
-        [PollingEventParameter] OnGuideCreatedOrUpdatedRequest input)
+        [PollingEventParameter] AppOptionalIdentifier appIdentifier)
     {
         var pollingStart = DateTime.UtcNow;
         
         if (request.Memory?.LastPollingTime is null)
             return Baseline<List<GuideResponse>>(pollingStart);
         
-        var guides = await Client.FetchGuides(input.AppId);
+        var guides = await Client.FetchGuides(appIdentifier.AppId);
         var filtered = guides
             .Where(x => x.ContentUpdatedAt > request.Memory.LastPollingTime && x.ContentUpdatedAt <= pollingStart)
             .Select(x => new GuideResponse(x))
@@ -38,7 +38,7 @@ public class GuidePollingList(InvocationContext invocationContext) : PendoInvoca
     [MultipleEvents, PollingEvent("On guide published", Description = "Triggered when a guide is published.")]
     public async Task<PollingEventResponse<DateMemory, List<GuideResponse>>> OnGuidePublished(
         PollingEventRequest<DateMemory> request,
-        [PollingEventParameter] OnGuideCreatedOrUpdatedRequest input)
+        [PollingEventParameter] AppOptionalIdentifier appIdentifier)
     {
         InvocationContext.Logger?.LogInformation($"PollingTime: {request.PollingTime:o} ({request.PollingTime.Kind}), now: {DateTime.UtcNow:o}", []);
         var pollingStart = DateTime.UtcNow;
@@ -46,7 +46,7 @@ public class GuidePollingList(InvocationContext invocationContext) : PendoInvoca
         if (request.Memory?.LastPollingTime is null)
             return Baseline<List<GuideResponse>>(pollingStart);
         
-        var guides = await Client.FetchGuides(input.AppId);
+        var guides = await Client.FetchGuides(appIdentifier.AppId);
         var filtered = guides
             .Where(x => x.PublishedAt > request.Memory.LastPollingTime && x.PublishedAt <= pollingStart)
             .Select(x => new GuideResponse(x))
