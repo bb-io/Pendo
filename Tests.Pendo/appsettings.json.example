@@ -1,0 +1,7 @@
+{
+  "ConnectionDefinition": {
+    "BaseUrl": "",
+    "IntegrationKey": ""
+  },
+  "TestFolder": "TestFiles"
+}
