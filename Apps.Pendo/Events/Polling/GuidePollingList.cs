@@ -40,7 +40,6 @@ public class GuidePollingList(InvocationContext invocationContext) : PendoInvoca
         PollingEventRequest<DateMemory> request,
         [PollingEventParameter] AppOptionalIdentifier appIdentifier)
     {
-        InvocationContext.Logger?.LogInformation($"PollingTime: {request.PollingTime:o} ({request.PollingTime.Kind}), now: {DateTime.UtcNow:o}", []);
         var pollingStart = DateTime.UtcNow;
         
         if (request.Memory?.LastPollingTime is null)
