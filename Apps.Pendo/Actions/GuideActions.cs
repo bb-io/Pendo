@@ -22,18 +22,10 @@ namespace Apps.Pendo.Actions;
 public class GuideActions(InvocationContext invocationContext, IFileManagementClient fileManagementClient) 
     : PendoInvocable(invocationContext)
 {
-    // https://engageapi.pendo.io/#4f1e3ca1-fc41-4469-bf4b-da90ee8caf3d
     [Action("Search guides", Description = "Search guides in a subscription")]
     public async Task<SearchGuidesResponse> SearchGuides([ActionParameter] SearchGuidesRequest input)
     {
-        var request = new RestRequest("v1/guide");
-
-        if (!string.IsNullOrWhiteSpace(input.AppId))
-            request.AddQueryParameter("appId", input.AppId);
-        else
-            request.AddQueryParameter("expand", "*");
-
-        var guides = await Client.ExecuteWithErrorHandling<IEnumerable<GuideEntity>>(request);
+        var guides = await Client.FetchGuides(input.AppId);
 
         if (!string.IsNullOrWhiteSpace(input.State))
             guides = guides.Where(x => x.State == input.State);
