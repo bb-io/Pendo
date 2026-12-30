@@ -1,5 +1,6 @@
 using System.Net;
 using System.Text;
+using System.Xml.Linq;
 using Apps.Pendo.Extensions;
 using Apps.Pendo.Models.Entities.Guides;
 using Apps.Pendo.Models.Identifiers;
@@ -13,7 +14,6 @@ using Blackbird.Applications.Sdk.Common.Exceptions;
 using Blackbird.Applications.Sdk.Common.Files;
 using Blackbird.Applications.Sdk.Common.Invocation;
 using Blackbird.Applications.SDK.Extensions.FileManagement.Interfaces;
-using Blackbird.Filters.Bilingual.Xliff1;
 using Blackbird.Filters.Constants;
 using RestSharp;
 
@@ -52,20 +52,17 @@ public class GuideActions(InvocationContext invocationContext, IFileManagementCl
     [Action("Download guide", Description = "Download guide content as XLIFF")]
     public async Task<FileResponse> DownloadGuide([ActionParameter] GuideIdentifier guideIdentifier)
     {
-        var files = await ExportBatch([guideIdentifier.GuideId]);
-        return new(files.First());
+        var file = await BulkExportGuides([guideIdentifier.GuideId]);
+        return new(file);
     }
     
-    [Action("Download guides", Description = "Download content of multiple guides as XLIFF, one file per guide")]
+    [Action("Download guides", Description = "Download content of multiple guides as XLIFF, up to 15 guides per file")]
     public async Task<FilesResponse> DownloadGuides([ActionParameter] GuidesIdentifier guidesIdentifier)
     {
         var files = new List<FileReference>();
 
         foreach (var guideIds in guidesIdentifier.GuideIds.Distinct().Chunk(15))
-        {
-            var fileReferences = await ExportBatch(guideIds);
-            files.AddRange(fileReferences);
-        }
+            files.Add(await BulkExportGuides(guideIds.ToList()));
 
         return new(files);
     }
@@ -75,7 +72,7 @@ public class GuideActions(InvocationContext invocationContext, IFileManagementCl
         [ActionParameter] GuideIdentifier guideIdentifier,
         [ActionParameter] UploadGuideRequest input)
     {
-        var file = await ImportGuide(input.Content, guideIdentifier.GuideId, input.TargetLanguage);
+        var file = await BulkImportGuides(input.Content, guideIdentifier.GuideId, input.TargetLanguage);
         return new(file);
     }
     
@@ -88,7 +85,7 @@ public class GuideActions(InvocationContext invocationContext, IFileManagementCl
         {
             try
             {
-                var fileReference = await ImportGuide(file, null, input.TargetLanguage);
+                var fileReference = await BulkImportGuides(file, null, input.TargetLanguage);
                 files.Add(fileReference);
             }
             catch (Exception ex) when (ex is PluginApplicationException or PluginMisconfigurationException)
@@ -111,7 +108,7 @@ public class GuideActions(InvocationContext invocationContext, IFileManagementCl
     }
     
     // https://engageapi.pendo.io/#128d1ca9-690b-47de-8db2-7722f37706ec
-    private async Task<FileReference[]> ExportBatch(string[] guideIds)
+    private async Task<FileReference> BulkExportGuides(List<string> guideIds)
     {
         string ids = string.Join(',', guideIds);
 
@@ -121,51 +118,44 @@ public class GuideActions(InvocationContext invocationContext, IFileManagementCl
         if (string.IsNullOrWhiteSpace(response.Content))
             throw new PluginApplicationException($"Pendo returned no content for {ids}");
 
+        string fileName = guideIds.Count == 1 ? $"{guideIds[0]}.xlf" : $"{guideIds[0]}_and_{guideIds.Count - 1}_more.xlf";
         var stream = new MemoryStream(Encoding.UTF8.GetBytes(response.Content));
-        var transformation = stream.LoadTransformation("guides.xliff");
-        var guides = await GetGuides(ids);
-
-        var uploads = transformation.SplitByGuide().Select(x =>
-        {
-            string guideId = x.ExternalReference!;
-            var guide = guides.FirstOrDefault(g => g.Id == guideId) ?? 
-                        throw new PluginApplicationException($"Pendo returned no details for guide {guideId}");
-            
-            x.SourceSystemReference.FromGuide(guide);
-            return fileManagementClient.UploadAsync(x.ToStream(), MediaTypes.Xliff2, $"{guideId}.xliff");
-        });
-
-        return await Task.WhenAll(uploads);
+        return await fileManagementClient.UploadAsync(stream, MediaTypes.Xliff1, fileName);
     }
     
     // https://engageapi.pendo.io/#787ee318-fc07-41a9-91e8-d3606addcda6
-    private async Task<FileReference> ImportGuide(FileReference content, string? guideId, string? targetLanguage)
+    private async Task<FileReference> BulkImportGuides(FileReference content, string? guideId, string? targetLanguage)
     {
         await using var stream = await fileManagementClient.DownloadAsync(content);
-        var transformation = stream.LoadTransformation(content.Name);
+        var xliff = await stream.LoadXliff1(content.Name);
+        var guides = xliff.Root!.Elements().Where(x => x.Name.LocalName == "file").ToList();
 
-        if (!string.IsNullOrWhiteSpace(guideId))
-            transformation.ExternalReference = guideId;
+        if (!string.IsNullOrWhiteSpace(guideId) && guides.Count > 1)
+            throw new PluginMisconfigurationException("The file contains multiple guides. Please use the 'Upload guides' action");
 
-        if (!string.IsNullOrWhiteSpace(targetLanguage))
-            transformation.TargetLanguage = targetLanguage;
+        foreach (var guide in guides)
+        {
+            if (!string.IsNullOrWhiteSpace(guideId))
+                guide.SetAttributeValue("original", guideId);
 
-        if (string.IsNullOrWhiteSpace(transformation.ExternalReference))
-            throw new PluginMisconfigurationException("The file has no guide ID");
+            if (!string.IsNullOrWhiteSpace(targetLanguage))
+                guide.SetAttributeValue("target-language", targetLanguage);
 
-        if (string.IsNullOrWhiteSpace(transformation.TargetLanguage))
-            throw new PluginMisconfigurationException("The file has no target language. Please specify one");
+            if (string.IsNullOrWhiteSpace(guide.Attribute("original")?.Value))
+                throw new PluginMisconfigurationException("The file has no guide ID");
 
-        var guide = await GetGuide(new GuideIdentifier { GuideId = transformation.ExternalReference });
+            if (string.IsNullOrWhiteSpace(guide.Attribute("target-language")?.Value))
+                throw new PluginMisconfigurationException("The file has no target language. Please specify one");
+        }
 
-        string xliff = Xliff1Serializer.Serialize(transformation);
-        var request = new RestRequest("v1/guide/localization/import", Method.Post).AddStringBody(xliff, ContentType.Xml);
+        string body = xliff.ToString(SaveOptions.DisableFormatting);
+        var request = new RestRequest("v1/guide/localization/import", Method.Post).AddStringBody(body, ContentType.Xml);
         var response = await Client.ExecuteWithErrorHandling(request);
 
         if (response.StatusCode == HttpStatusCode.MultiStatus)
-            throw new PluginApplicationException($"Pendo couldn't import guide {guide.Id}. {response.Content}");
+            throw new PluginApplicationException($"Pendo couldn't import some guides from {content.Name}. {response.Content}");
 
-        transformation.TargetSystemReference.FromGuide(guide);
-        return await fileManagementClient.UploadAsync(transformation.ToStream(), MediaTypes.Xliff2, content.Name);
+        var result = new MemoryStream(Encoding.UTF8.GetBytes(body));
+        return await fileManagementClient.UploadAsync(result, MediaTypes.Xliff1, content.Name);
     }
 }
