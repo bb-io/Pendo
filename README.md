@@ -29,7 +29,7 @@ Before connecting, make sure you have an active Pendo integration key. Follow [t
 - **Search guides** Search guides in a subscription
 - **Get guide** Get details for a specific guide
 - **Download guide** Download guide content as XLIFF
-- **Download guides** Download content of multiple guides as XLIFF, one file per guide
+- **Download guides** Download content of multiple guides as XLIFF, up to 15 guides per file
 - **Upload guide** Upload content of a specific guide
 - **Upload guides** Upload multiple guide files
 
