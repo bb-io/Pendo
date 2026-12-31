@@ -149,7 +149,10 @@ public class GuideActions(InvocationContext invocationContext, IFileManagementCl
         }
 
         string body = xliff.ToString(SaveOptions.DisableFormatting);
-        var request = new RestRequest("v1/guide/localization/import", Method.Post).AddStringBody(body, ContentType.Xml);
+        var request = new RestRequest("v1/guide/localization/import", Method.Post)
+            .AddStringBody(body, ContentType.Xml)
+            .AddHeader("Content-Type", "application/xml; charset=UTF-8");
+        
         var response = await Client.ExecuteWithErrorHandling(request);
 
         if (response.StatusCode == HttpStatusCode.MultiStatus)

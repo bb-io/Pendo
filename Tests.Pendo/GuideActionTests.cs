@@ -2,6 +2,7 @@
 using Apps.Pendo.Models.Identifiers;
 using Apps.Pendo.Models.Identifiers.Optional;
 using Apps.Pendo.Models.Requests.Guides;
+using Blackbird.Applications.Sdk.Common.Files;
 using Tests.Pendo.Base;
 
 namespace Tests.Pendo;
@@ -51,5 +52,23 @@ public class GuideActionTests : TestBase
         // Assert
         Console.WriteLine(response.Content.Name);
         Assert.IsNotNull(response.Content);
+    }
+
+    [TestMethod]
+    public async Task UploadGuide_IsSuccess()
+    {
+        // Arrange
+        var guideIdentifier = new GuideIdentifier { GuideId = "gLpujYR4mn_56vWCL_r7CuptQXs" };
+        var input = new UploadGuideRequest
+        {
+            Content = new FileReference { Name = "test.xlf" }
+        };
+
+        // Act
+        var result = await Actions.UploadGuide(guideIdentifier, input);
+
+        // Assert
+        Console.WriteLine(result.Content.Name);
+        Assert.IsNotNull(result.Content);
     }
 }

@@ -29,7 +29,10 @@ public class PendoClient : BlackBirdRestClient
         try
         {
             var deserialized = JsonConvert.DeserializeObject<ErrorResponse>(response.Content);
-            string error = deserialized?.Error ?? $"{statusCodePart} Couldn't deserialize error. Raw: {response.Content}";
+            string error = deserialized?.Error ?? 
+                           deserialized?.Message ?? 
+                           $"{statusCodePart} Couldn't deserialize error. Raw: {response.Content}";
+            
             return new PluginApplicationException(error);
         }
         catch (JsonException)
